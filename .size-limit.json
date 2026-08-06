@@ -1,0 +1,33 @@
+[
+    {
+        "name": "algorithms (all six)",
+        "path": "dist/algorithms/index.js",
+        "limit": "2 kB",
+        "gzip": true
+    },
+    {
+        "name": "gcra only",
+        "path": "dist/algorithms/index.js",
+        "import": "{ gcra }",
+        "limit": "500 B",
+        "gzip": true
+    },
+    {
+        "name": "index (algorithms + limiter + store)",
+        "path": "dist/index.js",
+        "limit": "3 kB",
+        "gzip": true
+    },
+    {
+        "name": "schedule",
+        "path": "dist/schedule/index.js",
+        "limit": "500 B",
+        "gzip": true
+    },
+    {
+        "name": "async",
+        "path": "dist/async/index.js",
+        "limit": "500 B",
+        "gzip": true
+    }
+]

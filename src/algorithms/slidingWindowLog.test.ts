@@ -1,0 +1,65 @@
+import { describe, expect, it } from 'vitest';
+
+import { slidingWindowLog } from './slidingWindowLog';
+
+const T0 = 1_000_000;
+
+describe('slidingWindowLog', () => {
+    it('is exact — each admitted unit frees up exactly one window later', () => {
+        const algorithm = slidingWindowLog({ limit: 3, windowMs: 1000 });
+        let state = algorithm.init(T0);
+
+        state = algorithm.step(state, T0).state;
+        state = algorithm.step(state, T0 + 400).state;
+        state = algorithm.step(state, T0 + 800).state;
+
+        expect(algorithm.peek(state, T0 + 900).ok).toBe(false);
+        expect(algorithm.peek(state, T0 + 1000).ok).toBe(true);
+        expect(algorithm.peek(state, T0 + 1001).remaining).toBe(0);
+        expect(algorithm.peek(state, T0 + 1401).remaining).toBe(1);
+    });
+
+    it('prunes expired timestamps on every step', () => {
+        const algorithm = slidingWindowLog({ limit: 3, windowMs: 1000 });
+        const state = { hits: [T0, T0 + 100, T0 + 200] };
+
+        expect(algorithm.step(state, T0 + 1500).state).toEqual({
+            hits: [T0 + 1500],
+        });
+    });
+
+    it('stores one timestamp per unit of cost', () => {
+        const algorithm = slidingWindowLog({ limit: 5, windowMs: 1000 });
+
+        expect(algorithm.step(algorithm.init(T0), T0, 3).state).toEqual({
+            hits: [T0, T0, T0],
+        });
+    });
+
+    it('rounds fractional cost up to a whole unit', () => {
+        const algorithm = slidingWindowLog({ limit: 5, windowMs: 1000 });
+
+        expect(algorithm.step(algorithm.init(T0), T0, 1.2).state).toEqual({ hits: [T0, T0] });
+    });
+
+    it('caps the stored array at maxEntries', () => {
+        const algorithm = slidingWindowLog({ limit: 10, windowMs: 1000, maxEntries: 3 });
+        let state = algorithm.init(T0);
+
+        for (let i = 0; i < 8; i++) state = algorithm.step(state, T0 + i).state;
+
+        expect(state.hits).toHaveLength(3);
+        expect(state.hits).toEqual([T0 + 5, T0 + 6, T0 + 7]);
+    });
+
+    it('defaults maxEntries to limit', () => {
+        const algorithm = slidingWindowLog({ limit: 2, windowMs: 1000 });
+        let state = algorithm.init(T0);
+
+        state = algorithm.step(state, T0).state;
+        state = algorithm.step(state, T0 + 1).state;
+
+        expect(state.hits).toHaveLength(2);
+        expect(algorithm.step(state, T0 + 2).state).toBe(state);
+    });
+});

@@ -1,0 +1,147 @@
+{
+    "name": "ratelimit-primitives",
+    "version": "1.0.0",
+    "description": "Rate limiting algorithms as pure functions — GCRA, token bucket, sliding window, fixed window. JSON-serializable state, no clock reads, no I/O, no dependencies. Runs in Cloudflare Workers, Durable Objects, Deno, browsers and Node.",
+    "license": "MIT",
+    "sideEffects": false,
+    "type": "module",
+    "engines": {
+        "node": ">=18"
+    },
+    "files": [
+        "dist"
+    ],
+    "publishConfig": {
+        "access": "public",
+        "provenance": true
+    },
+    "exports": {
+        ".": {
+            "import": {
+                "types": "./dist/index.d.ts",
+                "default": "./dist/index.js"
+            },
+            "require": {
+                "types": "./dist/index.d.cts",
+                "default": "./dist/index.cjs"
+            }
+        },
+        "./algorithms": {
+            "import": {
+                "types": "./dist/algorithms/index.d.ts",
+                "default": "./dist/algorithms/index.js"
+            },
+            "require": {
+                "types": "./dist/algorithms/index.d.cts",
+                "default": "./dist/algorithms/index.cjs"
+            }
+        },
+        "./async": {
+            "import": {
+                "types": "./dist/async/index.d.ts",
+                "default": "./dist/async/index.js"
+            },
+            "require": {
+                "types": "./dist/async/index.d.cts",
+                "default": "./dist/async/index.cjs"
+            }
+        },
+        "./schedule": {
+            "import": {
+                "types": "./dist/schedule/index.d.ts",
+                "default": "./dist/schedule/index.js"
+            },
+            "require": {
+                "types": "./dist/schedule/index.d.cts",
+                "default": "./dist/schedule/index.cjs"
+            }
+        },
+        "./package.json": "./package.json"
+    },
+    "typesVersions": {
+        "*": {
+            "algorithms": [
+                "./dist/algorithms/index.d.ts"
+            ],
+            "async": [
+                "./dist/async/index.d.ts"
+            ],
+            "schedule": [
+                "./dist/schedule/index.d.ts"
+            ]
+        }
+    },
+    "main": "./dist/index.cjs",
+    "module": "./dist/index.js",
+    "types": "./dist/index.d.ts",
+    "scripts": {
+        "build": "tsup",
+        "dev": "tsup --watch",
+        "typecheck": "tsc --noEmit",
+        "lint": "eslint .",
+        "lint:pkg": "publint && attw --pack .",
+        "format": "prettier --write .",
+        "format:check": "prettier --check .",
+        "test": "vitest run",
+        "test:watch": "vitest",
+        "smoke": "node scripts/smoke.mjs",
+        "size": "size-limit",
+        "pack:verify": "npm pack --dry-run",
+        "changeset": "changeset",
+        "release": "npm run build && node scripts/publish-if-new.mjs",
+        "prepare": "husky"
+    },
+    "keywords": [
+        "rate-limit",
+        "rate-limiter",
+        "ratelimit",
+        "throttle",
+        "throttling",
+        "gcra",
+        "leaky-bucket",
+        "token-bucket",
+        "sliding-window",
+        "fixed-window",
+        "sliding-window-log",
+        "backpressure",
+        "quota",
+        "api-limits",
+        "outbound-rate-limit",
+        "pure-functions",
+        "serializable",
+        "stateless",
+        "edge",
+        "cloudflare-workers",
+        "durable-objects",
+        "workers-kv",
+        "deno",
+        "typescript",
+        "zero-dependencies"
+    ],
+    "author": "Pavel Lazarchuk",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/PavelLazarchuk/ratelimit-primitives.git"
+    },
+    "bugs": {
+        "url": "https://github.com/PavelLazarchuk/ratelimit-primitives/issues"
+    },
+    "homepage": "https://github.com/PavelLazarchuk/ratelimit-primitives#readme",
+    "devDependencies": {
+        "@arethetypeswrong/cli": "^0.18.5",
+        "@changesets/cli": "^2.31.1",
+        "@eslint/js": "^10.0.1",
+        "@size-limit/preset-small-lib": "^13.0.3",
+        "eslint": "^10.7.0",
+        "eslint-config-prettier": "^10.1.8",
+        "husky": "^9.1.7",
+        "lint-staged": "^17.0.8",
+        "prettier": "^3.9.5",
+        "publint": "^0.3.21",
+        "size-limit": "^13.0.3",
+        "tsup": "^8.5.1",
+        "typescript": "^6.0.3",
+        "typescript-eslint": "^8.64.0",
+        "vitest": "^4.1.10"
+    }
+}
