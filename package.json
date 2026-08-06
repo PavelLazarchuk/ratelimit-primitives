@@ -1,6 +1,6 @@
 {
     "name": "ratelimit-primitives",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "description": "Rate limiting algorithms as pure functions — GCRA, token bucket, sliding window, fixed window. JSON-serializable state, no clock reads, no I/O, no dependencies. Runs in Cloudflare Workers, Durable Objects, Deno, browsers and Node.",
     "license": "MIT",
     "sideEffects": false,
