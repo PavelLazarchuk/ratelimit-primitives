@@ -23,6 +23,11 @@ export interface SlidingWindowLogState {
  *
  * Fractional costs are rounded up: the state is a list of timestamps, so a unit
  * is indivisible here.
+ *
+ * `maxEntries` (default `limit`) is a memory guard against an oversized state
+ * arriving from a store — it must be at least `limit`, because the array *is*
+ * the count: trimming it below `limit` would erase live hits and admit past the
+ * limit forever.
  */
 export function slidingWindowLog(
     options: SlidingWindowLogOptions
@@ -30,6 +35,12 @@ export function slidingWindowLog(
     const limit = assertPositive(options.limit, 'limit');
     const windowMs = assertPositive(options.windowMs, 'windowMs');
     const maxEntries = assertPositive(options.maxEntries ?? limit, 'maxEntries');
+
+    if (maxEntries < limit) {
+        throw new TypeError(
+            `ratelimit-primitives: maxEntries must be at least limit, received ${String(maxEntries)} < ${String(limit)}`
+        );
+    }
 
     function evaluate(state: SlidingWindowLogState, now: number, cost?: number) {
         const n = Math.ceil(toCost(cost));

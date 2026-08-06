@@ -28,6 +28,30 @@ describe('createLimiter', () => {
         expect(limiter.consume('b').ok).toBe(true);
     });
 
+    it('does not write to the store for a rejected consume', () => {
+        const clock = clockFrom(T0);
+        const inner = memoryStore<unknown>();
+        const writes: string[] = [];
+        const store: Store<unknown> = {
+            get: key => inner.get(key),
+            set: (key, state) => {
+                writes.push(key);
+                inner.set(key, state);
+            },
+            delete: key => inner.delete(key),
+        };
+        const limiter = createLimiter(gcra({ limit: 1, periodMs: 60_000 }), {
+            store,
+            now: clock.now,
+        });
+
+        expect(limiter.consume('a').ok).toBe(true);
+        expect(limiter.consume('a').ok).toBe(false);
+        expect(limiter.consume('a').ok).toBe(false);
+
+        expect(writes).toEqual(['a']);
+    });
+
     it('reads the clock once per call and replenishes with it', () => {
         const clock = clockFrom(T0);
         const limiter = createLimiter(gcra({ limit: 2, periodMs: 1000 }), { now: clock.now });

@@ -22,8 +22,11 @@ export function createLimiter<S>(
     return {
         consume(key, cost) {
             const now = clock();
-            const next = algorithm.step(load(key, now), now, cost);
-            store.set(key, next.state);
+            const current = load(key, now);
+            const next = algorithm.step(current, now, cost);
+
+            if (next.state !== current) store.set(key, next.state);
+
             return next.verdict;
         },
         peek(key, cost) {

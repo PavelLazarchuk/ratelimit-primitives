@@ -39,12 +39,16 @@ export function createAsyncLimiter<S>(
     return {
         async consume(key, cost) {
             const now = clock();
-            const next = algorithm.step(await load(key, now), now, cost);
-            await store.set(key, next.state);
+            const current = await load(key, now);
+            const next = algorithm.step(current, now, cost);
+
+            if (next.state !== current) await store.set(key, next.state);
+
             return next.verdict;
         },
         async peek(key, cost) {
             const now = clock();
+
             return algorithm.peek(await load(key, now), now, cost);
         },
         async reset(key) {

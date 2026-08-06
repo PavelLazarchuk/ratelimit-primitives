@@ -247,7 +247,7 @@ slidingWindowLog({ limit: 20, windowMs: 60_000, maxEntries: 20 }); // state: { h
 
 Exact, with no approximation or boundary artefacts, because it keeps a timestamp per admitted unit and prunes expired ones on every step.
 
-The price is memory: state is O(`limit`) per key — by far the largest here — which makes it a poor fit for stores that serialize on every request (KV, a database row, a Durable Object write). At `limit: 1000` every call reads and writes a thousand-element array. `maxEntries` (default `limit`) hard-caps the array so a misconfiguration cannot grow it without bound. Fractional costs round up, since a stored timestamp is indivisible.
+The price is memory: state is O(`limit`) per key — by far the largest here — which makes it a poor fit for stores that serialize on every request (KV, a database row, a Durable Object write). At `limit: 1000` every call reads and writes a thousand-element array. `maxEntries` (default `limit`) hard-caps the array so state arriving from a store cannot grow it without bound; it must be at least `limit`, since the array _is_ the count and trimming below `limit` would erase live hits and admit past the limit. Fractional costs round up, since a stored timestamp is indivisible.
 
 ## Verdicts
 

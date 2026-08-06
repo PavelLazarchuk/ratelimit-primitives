@@ -25,6 +25,21 @@ function jsonStore<S>(): AsyncStore<S> & { raw: Map<string, string> } {
 }
 
 describe('createAsyncLimiter', () => {
+    it('does not write to the store for a rejected consume', async () => {
+        const store = jsonStore<GcraState>();
+        const set = vi.spyOn(store, 'set');
+        const limiter = createAsyncLimiter(gcra({ limit: 1, periodMs: 60_000 }), {
+            store,
+            now: () => T0,
+        });
+
+        expect((await limiter.consume('a')).ok).toBe(true);
+        expect((await limiter.consume('a')).ok).toBe(false);
+        expect((await limiter.consume('a')).ok).toBe(false);
+
+        expect(set).toHaveBeenCalledTimes(1);
+    });
+
     it('consumes, peeks and resets through an async store', async () => {
         let now = T0;
         const store = jsonStore<GcraState>();

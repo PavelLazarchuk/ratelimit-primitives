@@ -42,14 +42,34 @@ describe('slidingWindowLog', () => {
         expect(algorithm.step(algorithm.init(T0), T0, 1.2).state).toEqual({ hits: [T0, T0] });
     });
 
-    it('caps the stored array at maxEntries', () => {
-        const algorithm = slidingWindowLog({ limit: 10, windowMs: 1000, maxEntries: 3 });
+    it('caps an oversized state inherited from a store at maxEntries', () => {
+        const algorithm = slidingWindowLog({ limit: 3, windowMs: 1000, maxEntries: 3 });
+        const inherited = { hits: [T0 - 4, T0 - 3, T0 - 2, T0 - 1] };
+
+        const next = algorithm.step(inherited, T0 + 2000);
+
+        expect(next.verdict.ok).toBe(true);
+        expect(next.state.hits).toEqual([T0 + 2000]);
+    });
+
+    it('refuses a maxEntries below limit, which would silently uncap the limiter', () => {
+        expect(() => slidingWindowLog({ limit: 10, windowMs: 1000, maxEntries: 3 })).toThrow(
+            TypeError
+        );
+    });
+
+    it('still enforces limit when maxEntries is set at the limit', () => {
+        const algorithm = slidingWindowLog({ limit: 10, windowMs: 1000, maxEntries: 10 });
         let state = algorithm.init(T0);
+        let admitted = 0;
 
-        for (let i = 0; i < 8; i++) state = algorithm.step(state, T0 + i).state;
+        for (let i = 0; i < 100; i++) {
+            const next = algorithm.step(state, T0 + i);
+            if (next.verdict.ok) admitted++;
+            state = next.state;
+        }
 
-        expect(state.hits).toHaveLength(3);
-        expect(state.hits).toEqual([T0 + 5, T0 + 6, T0 + 7]);
+        expect(admitted).toBe(10);
     });
 
     it('defaults maxEntries to limit', () => {
