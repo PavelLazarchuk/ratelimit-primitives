@@ -13,7 +13,7 @@ That is the whole design. It is what lets the same limiter run inside a Cloudfla
 
 - **Zero dependencies.** No polyfills, no `node:` imports in the core.
 - **Edge-native.** Runs unchanged in Workers, Deno, Bun, browsers and Node >= 18.
-- **1.2 kB gzipped** for all six algorithms; 0.4 kB if you only import `gcra`.
+- **1.3 kB gzipped** for all six algorithms; 0.5 kB if you only import `gcra`.
 - **Serializable state.** Save it, ship it, restore it after a restart, diff it in a test.
 
 ```ts
