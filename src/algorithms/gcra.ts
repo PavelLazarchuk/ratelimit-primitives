@@ -42,7 +42,9 @@ export function gcra(options: GcraOptions): Algorithm<GcraState> {
             const verdict: Verdict = {
                 ok: false,
                 remaining: units((available + tolerated) / emission),
-                retryAfterMs: atLeast(tolerance, needed) ? needed - available : Infinity,
+                retryAfterMs: atLeast(tolerance, needed)
+                    ? Math.ceil(needed - available - tolerated)
+                    : Infinity,
                 resetAfterMs: tat - now,
             };
             return { state, verdict };

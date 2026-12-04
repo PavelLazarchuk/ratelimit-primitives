@@ -33,6 +33,7 @@ export function tokenBucket(options: TokenBucketOptions): Algorithm<TokenBucketS
 
     function evaluate(state: TokenBucketState, now: number, cost?: number) {
         const n = toCost(cost);
+        const lag = Math.max(0, state.updatedAt - now);
         const elapsed = Math.max(0, now - state.updatedAt);
         const available = Math.min(capacity, state.tokens + elapsed * rate);
 
@@ -40,8 +41,10 @@ export function tokenBucket(options: TokenBucketOptions): Algorithm<TokenBucketS
             const verdict: Verdict = {
                 ok: false,
                 remaining: units(available),
-                retryAfterMs: atLeast(capacity, n) ? Math.ceil((n - available) / rate) : Infinity,
-                resetAfterMs: fillMs(available),
+                retryAfterMs: atLeast(capacity, n)
+                    ? Math.ceil(lag + (n - available) / rate)
+                    : Infinity,
+                resetAfterMs: lag + fillMs(available),
             };
             return { state, verdict };
         }
@@ -51,9 +54,9 @@ export function tokenBucket(options: TokenBucketOptions): Algorithm<TokenBucketS
             ok: true,
             remaining: units(left),
             retryAfterMs: 0,
-            resetAfterMs: fillMs(left),
+            resetAfterMs: lag + fillMs(left),
         };
-        return { state: { tokens: left, updatedAt: now }, verdict };
+        return { state: { tokens: left, updatedAt: Math.max(state.updatedAt, now) }, verdict };
     }
 
     return {

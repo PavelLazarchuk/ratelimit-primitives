@@ -93,4 +93,15 @@ describe('gcra', () => {
         expect(() => gcra({ limit: 5, periodMs: -1 })).toThrow(TypeError);
         expect(() => gcra({ limit: 5, periodMs: 1000, burst: NaN })).toThrow(TypeError);
     });
+
+    it('reports retryAfterMs as a whole number when the emission interval is fractional', () => {
+        const algorithm = gcra({ limit: 3, periodMs: 1000, burst: 1 });
+        const now = 1_700_000_000_000;
+        const state = algorithm.step(algorithm.init(now), now).state;
+        const { retryAfterMs } = algorithm.step(state, now).verdict;
+
+        expect(retryAfterMs).toBe(334);
+        expect(algorithm.step(state, now + retryAfterMs).verdict.ok).toBe(true);
+        expect(algorithm.step(state, now + retryAfterMs - 1).verdict.ok).toBe(false);
+    });
 });

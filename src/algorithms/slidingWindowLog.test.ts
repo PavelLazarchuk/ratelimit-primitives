@@ -82,4 +82,32 @@ describe('slidingWindowLog', () => {
         expect(state.hits).toHaveLength(2);
         expect(algorithm.step(state, T0 + 2).state).toBe(state);
     });
+
+    it('evaluates an oversized state by its newest maxEntries hits and leaves it untouched on rejection', () => {
+        const algorithm = slidingWindowLog({ limit: 3, windowMs: 1000 });
+        const inherited = { hits: Array.from({ length: 10 }, (_, i) => T0 - 100 + i * 10) };
+
+        const rejected = algorithm.step(inherited, T0);
+
+        expect(rejected.verdict.ok).toBe(false);
+        expect(rejected.state).toBe(inherited);
+        expect(rejected.verdict.retryAfterMs).toBe(T0 - 30 + 1000 - T0);
+    });
+
+    it('rounds retryAfterMs up to a whole millisecond', () => {
+        const algorithm = slidingWindowLog({ limit: 1, windowMs: 1000 });
+        const state = algorithm.step(algorithm.init(T0), T0 + 0.25).state;
+        const { retryAfterMs } = algorithm.step(state, T0 + 1).verdict;
+
+        expect(retryAfterMs).toBe(1000);
+        expect(algorithm.step(state, T0 + 1 + retryAfterMs).verdict.ok).toBe(true);
+    });
+
+    it('keeps hits in order when a caller with a lagging clock is admitted', () => {
+        const algorithm = slidingWindowLog({ limit: 3, windowMs: 1000 });
+        const first = algorithm.step(algorithm.init(T0), T0).state;
+        const lagging = algorithm.step(first, T0 - 500).state;
+
+        expect(lagging.hits).toEqual([T0, T0]);
+    });
 });

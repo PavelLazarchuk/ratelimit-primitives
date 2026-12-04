@@ -247,7 +247,7 @@ slidingWindowLog({ limit: 20, windowMs: 60_000, maxEntries: 20 }); // state: { h
 
 Exact, with no approximation or boundary artefacts, because it keeps a timestamp per admitted unit and prunes expired ones on every step.
 
-The price is memory: state is O(`limit`) per key — by far the largest here — which makes it a poor fit for stores that serialize on every request (KV, a database row, a Durable Object write). At `limit: 1000` every call reads and writes a thousand-element array. `maxEntries` (default `limit`) hard-caps the array so state arriving from a store cannot grow it without bound; it must be at least `limit`, since the array _is_ the count and trimming below `limit` would erase live hits and admit past the limit. Fractional costs round up, since a stored timestamp is indivisible.
+The price is memory: state is O(`limit`) per key — by far the largest here — which makes it a poor fit for stores that serialize on every request (KV, a database row, a Durable Object write). At `limit: 1000` every call reads and writes a thousand-element array. `maxEntries` (default `limit`) hard-caps the array so state arriving from a store cannot grow it without bound: an oversized array is cut to its newest `maxEntries` hits before anything else runs, so a call never costs more than O(`maxEntries`). A rejection still returns the state it was given untouched, and the trimmed array is written by the next admitted request. `maxEntries` must be at least `limit`, since the array _is_ the count and trimming below `limit` would erase live hits and admit past the limit. Fractional costs round up, since a stored timestamp is indivisible.
 
 ## Verdicts
 
@@ -255,7 +255,7 @@ The price is memory: state is O(`limit`) per key — by far the largest here —
 interface Verdict {
     ok: boolean; // permitted?
     remaining: number; // further units of cost 1 permitted right now — integer, >= 0
-    retryAfterMs: number; // until this same request would pass; 0 when ok
+    retryAfterMs: number; // until this same request would pass, whole ms; 0 when ok
     resetAfterMs: number; // until fully replenished
 }
 ```
@@ -264,7 +264,7 @@ Rules that hold for every algorithm, and are asserted for every algorithm in the
 
 - **A rejected request costs nothing.** `step` returns the _same state reference_ it was given. Rejections never consume budget and never advance time.
 - **`step` never mutates its input.** Accepted requests return a new object.
-- **`retryAfterMs` is exact.** Advance `now` by exactly `retryAfterMs` and the same request is admitted; one millisecond earlier it still is not.
+- **`retryAfterMs` is exact.** It is a whole number of milliseconds (or `Infinity`), rounded up, so it can go straight into a `Retry-After` header or a timer. Advance `now` by exactly `retryAfterMs` and the same request is admitted; one millisecond earlier it still is not.
 - **State survives `JSON.parse(JSON.stringify(state))`** with identical behaviour.
 - **`cost` defaults to 1** and accepts any positive number. Non-finite, zero or negative values throw a `TypeError`.
 - **A cost that can never fit** — larger than `burst`, `capacity` or `limit` — is rejected with `retryAfterMs: Infinity` rather than a wait that would never end. `scheduler` turns that into a `RangeError` instead of sleeping forever.
@@ -290,7 +290,7 @@ If approximate limiting is acceptable — and for most inbound abuse protection 
 
 `createLimiter` defaults to `Date.now()`. That is the only clock read in the package, and it is a compromise you should make consciously.
 
-`Date.now()` is **wall-clock and not monotonic.** NTP correction, a VM resume, or a manual clock change can move it backwards or jump it forwards. Every algorithm here tolerates a backwards jump without corrupting state — elapsed time is clamped at zero, `tat` is clamped to `now` — but a _forward_ jump grants quota that was never earned.
+`Date.now()` is **wall-clock and not monotonic.** NTP correction, a VM resume, or a manual clock change can move it backwards or jump it forwards. Every algorithm here tolerates a backwards jump without corrupting state — elapsed time is clamped at zero, `tat` is clamped to `now`, a token bucket never moves `updatedAt` back and a log never records a hit older than its newest — but a _forward_ jump grants quota that was never earned. The flip side of never moving backwards: one writer whose clock runs ahead (or one bogus `now`, such as seconds passed for milliseconds) holds the stored state in its future, and every correctly-clocked caller waits — no refill in a token bucket, no new slots in `gcra` — until real time catches up. Validate `now` before it reaches a shared store.
 
 - **Purely local limiting** (your outbound calls, one process, no shared state): pass `now: () => performance.now()`. It is monotonic and immune to clock adjustment. State is then meaningless outside that process — it does not survive a restart and cannot be shared.
 - **Anything shared across machines** (state in Redis, KV, a database): you need wall-clock, because two machines must agree on what `now` means. Clock skew between nodes then translates directly into limiter inaccuracy — a node 500 ms fast effectively grants itself 500 ms of extra budget. Keep NTP running and treat skew as part of your error budget.

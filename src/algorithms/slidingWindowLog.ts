@@ -45,7 +45,8 @@ export function slidingWindowLog(
     function evaluate(state: SlidingWindowLogState, now: number, cost?: number) {
         const n = Math.ceil(toCost(cost));
         const cutoff = now - windowMs;
-        const live = state.hits.filter(hit => hit > cutoff);
+        const source = state.hits.length > maxEntries ? state.hits.slice(-maxEntries) : state.hits;
+        const live = source.filter(hit => hit > cutoff);
         const newest = live[live.length - 1];
         const resetAfterMs = newest === undefined ? 0 : newest + windowMs - now;
 
@@ -55,14 +56,13 @@ export function slidingWindowLog(
             const verdict: Verdict = {
                 ok: false,
                 remaining: units(limit - live.length),
-                retryAfterMs: pivot === undefined ? Infinity : pivot + windowMs - now,
+                retryAfterMs: pivot === undefined ? Infinity : Math.ceil(pivot + windowMs - now),
                 resetAfterMs,
             };
             return { state, verdict };
         }
 
-        const hits = live.concat(new Array<number>(n).fill(now));
-        if (hits.length > maxEntries) hits.splice(0, hits.length - maxEntries);
+        const hits = live.concat(new Array<number>(n).fill(Math.max(newest ?? now, now)));
 
         const verdict: Verdict = {
             ok: true,

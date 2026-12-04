@@ -39,7 +39,7 @@ export function fixedWindow(options: FixedWindowOptions): Algorithm<FixedWindowS
             const verdict: Verdict = {
                 ok: false,
                 remaining: units(limit - current.count),
-                retryAfterMs: atLeast(limit, n) ? endsAt : Infinity,
+                retryAfterMs: atLeast(limit, n) ? Math.ceil(endsAt) : Infinity,
                 resetAfterMs: current.count > 0 ? endsAt : 0,
             };
             return { state, verdict };

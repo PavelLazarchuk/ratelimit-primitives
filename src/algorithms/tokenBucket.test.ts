@@ -50,6 +50,33 @@ describe('tokenBucket', () => {
             TypeError
         );
     });
+
+    it('gives a lagging caller a retryAfterMs that still holds', () => {
+        const algorithm = tokenBucket({ capacity: 10, refillPerPeriod: 10, periodMs: 1000 });
+        const T = 1_700_000_000_000;
+        const state = { tokens: 0, updatedAt: T };
+        const now = T - 500;
+
+        const { ok, retryAfterMs, resetAfterMs } = algorithm.step(state, now).verdict;
+
+        expect(ok).toBe(false);
+        expect(retryAfterMs).toBe(600);
+        expect(resetAfterMs).toBe(1500);
+        expect(algorithm.step(state, now + retryAfterMs - 1).verdict.ok).toBe(false);
+        expect(algorithm.step(state, now + retryAfterMs).verdict.ok).toBe(true);
+    });
+
+    it('does not count the same refill twice when a caller with a lagging clock writes', () => {
+        const algorithm = tokenBucket({ capacity: 10, refillPerPeriod: 10, periodMs: 1000 });
+        const T = 1_700_000_000_000;
+        const state = { tokens: 1, updatedAt: T };
+
+        const lagging = algorithm.step(state, T - 500);
+        expect(lagging.verdict.ok).toBe(true);
+        expect(lagging.state.updatedAt).toBe(T);
+
+        expect(algorithm.peek(lagging.state, T + 500).remaining).toBe(4);
+    });
 });
 
 describe('leakyBucket', () => {
